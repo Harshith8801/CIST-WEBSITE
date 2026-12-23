@@ -1,0 +1,22 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Village partner · CIST</title>
+<style>*{box-sizing:border-box}body{margin:0;background:#f6f0fb;color:#24113a;font:1rem/1.6 system-ui,sans-serif}main{max-width:640px;margin:auto;padding:16px}h1,h2{color:#3a0f5c;line-height:1.2}.c{background:#fff;border-radius:14px;padding:18px;margin-bottom:16px;overflow-wrap:anywhere}label{display:block;font-weight:700;margin-top:12px}input,select,textarea{width:100%;font:inherit;padding:11px;border:1.5px solid #cdbfe0;border-radius:10px}textarea{min-height:110px}button{font:700 1rem system-ui;background:#7e2da1;color:#fff;border:0;border-radius:99px;padding:12px 24px;margin-top:14px;cursor:pointer}[hidden]{display:none}#m{font-weight:700}</style></head><body><main>
+<h1>CIST · Village partner</h1><select id="lang" aria-label="Language"><option value="en">English</option><option value="te">తెలుగు</option><option value="hi">हिन्दी</option></select><p id="m" role="status"></p>
+<div class="c" id="login" hidden><label for="u" data-k="user"></label><input id="u" autocomplete="username"><label for="p" data-k="pass"></label><input id="p" type="password" autocomplete="current-password"><button id="go" data-k="in"></button></div>
+<div id="app" hidden><div class="c"><h2 id="who"></h2><label for="name" data-k="name"></label><input id="name" maxlength="80"><label for="date" data-k="date"></label><input id="date" type="date"><label for="area" data-k="area"></label><input id="area" maxlength="100"><label for="problem" data-k="problem"></label><textarea id="problem" maxlength="2000"></textarea><button id="send" data-k="send"></button> <button id="out" data-k="out"></button></div><div id="list"></div></div>
+</main><script>
+var T={en:{user:'Username',pass:'Password',in:'Sign in',name:'Your name',date:'Date',area:'Area in the village',problem:'What is the problem?',send:'Send',out:'Sign out',reply:'Reply',sent:'Sent to CIST.'},
+te:{user:'యూజర్ పేరు',pass:'పాస్‌వర్డ్',in:'లాగిన్',name:'మీ పేరు',date:'తేదీ',area:'గ్రామంలో ప్రాంతం',problem:'సమస్య ఏమిటి?',send:'పంపండి',out:'లాగ్ అవుట్',reply:'జవాబు',sent:'CISTకి పంపబడింది.'},
+hi:{user:'यूज़र नाम',pass:'पासवर्ड',in:'साइन इन',name:'आपका नाम',date:'तारीख',area:'गाँव में इलाका',problem:'समस्या क्या है?',send:'भेजें',out:'साइन आउट',reply:'जवाब',sent:'CIST को भेज दिया गया।'}};
+var $=function(i){return document.getElementById(i)},L=T.en;
+function api(u,b){return fetch(u,b?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}:{}).then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error(j.error);return j})})}
+function say(e){$('m').textContent=e.message||e}
+function lang(){L=T[$('lang').value];document.documentElement.lang=$('lang').value;document.querySelectorAll('[data-k]').forEach(function(e){e.textContent=L[e.dataset.k]})}
+function el(t,x){var e=document.createElement(t);if(x)e.textContent=x;return e}
+function list(){return api('/api/reports').then(function(r){$('list').textContent='';r.reports.forEach(function(p){var c=el('div');c.className='c';c.appendChild(el('b',p.date+' · '+p.area+' · '+p.status));c.appendChild(el('p',p.problem));p.replies.forEach(function(x){c.appendChild(el('p',x.who+': '+x.t))});var i=el('input');i.setAttribute('aria-label',L.reply);var b=el('button',L.reply);b.onclick=function(){api('/api/reply',{id:p.id,text:i.value}).then(list).catch(say)};c.appendChild(i);c.appendChild(b);$('list').appendChild(c)})})}
+function enter(){return api('/api/me').then(function(m){if(m.role!=='partner'){$('login').hidden=false;return}$('login').hidden=true;$('app').hidden=false;$('who').textContent=m.name+' · '+m.village;list()}).catch(function(){$('login').hidden=false;$('app').hidden=true})}
+$('lang').onchange=function(){lang();if(!$('app').hidden)list()};
+$('go').onclick=function(){api('/api/login',{username:$('u').value,password:$('p').value}).then(function(){$('p').value='';say('');enter()}).catch(say)};
+$('send').onclick=function(){var b=this;b.disabled=true;api('/api/report',{name:$('name').value,date:$('date').value,area:$('area').value,problem:$('problem').value,lang:$('lang').value}).then(function(){$('problem').value='';say(L.sent);return list()}).catch(say).then(function(){b.disabled=false})};
+$('out').onclick=function(){api('/api/logout',{}).then(function(){location.reload()})};
+$('date').value=new Date().toLocaleDateString('en-CA');lang();enter();
+</script></body></html>

@@ -1,0 +1,9 @@
+server/.env
+server/data/secret.key
+server/data/backups/
+server/data/audit.log
+node_modules/
+
+server/.env
+server/data/
+CIST-handover-report.pdf
